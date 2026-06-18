@@ -1,0 +1,11 @@
+place_id,place_name,state,distance_from_jaipur_km,stay_cost_per_night,food_cost_per_day,guide_cost_per_day,sightseeing_per_day,toll_per_day,top_activities
+1,Jaipur,Rajasthan,0,1200,600,800,300,50,Amber Fort;City Palace;Hawa Mahal;Jantar Mantar
+2,Udaipur,Rajasthan,395,1500,700,900,350,120,City Palace;Lake Pichola Boat Ride;Jagdish Temple;Sajjangarh Fort
+3,Jodhpur,Rajasthan,340,1300,650,850,300,100,Mehrangarh Fort;Jaswant Thada;Clock Tower;Mandore Gardens
+4,Jaisalmer,Rajasthan,550,1400,600,900,320,130,Jaisalmer Fort;Sam Sand Dunes;Patwon ki Haveli;Gadisar Lake
+5,Manali,Himachal Pradesh,670,1800,750,1000,400,200,Solang Valley;Hadimba Temple;Rohtang Pass;Vashisht Baths
+6,Shimla,Himachal Pradesh,580,1600,700,900,350,180,Mall Road;Christ Church;Jakhu Temple;Kufri
+7,Goa,Goa,1130,2000,800,1100,500,150,Baga Beach;Fort Aguada;Old Goa Churches;Dudhsagar Falls
+8,Agra,Uttar Pradesh,235,1400,650,950,400,90,Taj Mahal;Agra Fort;Fatehpur Sikri;Mehtab Bagh
+9,Rishikesh,Uttarakhand,490,1100,600,800,300,160,Laxman Jhula;Rafting;Triveni Ghat Aarti;Neelkanth Temple
+10,Varanasi,Uttar Pradesh,680,1300,600,900,350,140,Ganga Aarti;Kashi Vishwanath;Sarnath;Ramnagar Fort

@@ -1,0 +1,5 @@
+vehicle_id,vehicle_name,fuel_type,mileage_kmpl,rental_cost_per_day
+1,Car (Petrol),petrol,15,1500
+2,Bike,petrol,40,500
+3,Van (Diesel),diesel,10,2500
+4,Bus (Diesel Hired),diesel,6,4000

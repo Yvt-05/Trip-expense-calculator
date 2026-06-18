@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day-wise Trip Plan</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0; padding: 20px;
+      background: linear-gradient(135deg, #6a82fb, #fc5c7d);
+      min-height: 100vh;
+      display: flex; align-items: flex-start; justify-content: center;
+    }
+    .card {
+      background: #fff; border-radius: 14px; padding: 28px;
+      width: 100%; max-width: 520px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.3); margin: 10px auto;
+    }
+    h1 { text-align: center; color: #333; font-size: 22px; margin-bottom: 4px; }
+    #statusBar {
+      border-radius: 8px; padding: 9px 13px; margin-bottom: 16px;
+      font-size: 13px; background: #f0f4ff; color: #444; border-left: 4px solid #6a82fb;
+    }
+    #statusBar.ok    { display: none; }
+    #statusBar.error { border-left-color:#e74c3c; background:#fff0f0; color:#c0392b; }
+    .controls { display: flex; gap: 12px; margin-bottom: 20px; }
+    .controls > div { flex: 1; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; color: #444; font-size: 13px; }
+    select, input {
+      width: 100%; padding: 9px 10px; border: 1px solid #ccc;
+      border-radius: 6px; font-size: 14px;
+    }
+    .day-card {
+      background: #f9f7ff; border: 1px solid #e0d8ff;
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 12px;
+    }
+    .day-card h3 { margin: 0 0 8px; color: #6a4cdb; font-size: 15px; }
+    .tag {
+      display: inline-block; background: #e0d8ff; color: #5533cc;
+      font-size: 10px; font-weight: bold; padding: 2px 8px;
+      border-radius: 12px; margin-left: 8px; vertical-align: middle;
+    }
+    .day-card ul { margin: 0; padding-left: 20px; color: #444; font-size: 14px; line-height: 1.7; }
+    .btn-back {
+      display: block; text-align: center; margin-top: 20px; padding: 12px;
+      background: linear-gradient(135deg, #00b09b, #96c93d);
+      color: #fff; text-decoration: none; border-radius: 8px;
+      font-weight: bold; font-size: 14px; cursor: pointer; border: none; width: 100%;
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>📅 Day-wise Trip Plan</h1>
+  <div id="statusBar">⏳ Loading data…</div>
+
+  <div class="controls">
+    <div>
+      <label for="iPlace">Trip Place</label>
+      <select id="iPlace" onchange="renderPlan()"></select>
+    </div>
+    <div>
+      <label for="iDays">Number of Days</label>
+      <input type="number" id="iDays" min="1" value="6" onchange="renderPlan()">
+    </div>
+  </div>
+
+  <div id="planArea"></div>
+
+  <button class="btn-back" onclick="window.location.href='trip_expense_calculator.html'">
+    ← Back to Expense Calculator
+  </button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+<script src="trip_logic.js"></script>
+<script>
+  /* Itinerary page has its OWN init — does NOT override anything in trip_logic.js */
+  boot(function() {
+    fillItineraryDropdown();
+    readUrlParams();
+    renderPlan();
+  });
+
+  function fillItineraryDropdown() {
+    var rows = sqlQuery("SELECT place_id, place_name, state FROM places ORDER BY place_name");
+    var el = document.getElementById("iPlace");
+    el.innerHTML = "";
+    rows.forEach(function(r) {
+      var o = document.createElement("option");
+      o.value = r.place_id;
+      o.textContent = r.place_name + ", " + r.state;
+      el.appendChild(o);
+    });
+  }
+
+  function readUrlParams() {
+    var p = new URLSearchParams(window.location.search);
+    if (p.get("place")) document.getElementById("iPlace").value = p.get("place");
+    if (p.get("days"))  document.getElementById("iDays").value  = p.get("days");
+  }
+
+  function renderPlan() {
+    if (!db) return;
+    var placeId = parseInt(document.getElementById("iPlace").value);
+    var days    = Math.max(1, parseInt(document.getElementById("iDays").value) || 1);
+
+    var rows = sqlQuery(
+      "SELECT place_name, top_activities FROM places WHERE place_id = " + placeId
+    );
+    if (!rows.length) return;
+
+    var placeName  = rows[0].place_name;
+    var activities = rows[0].top_activities.split(";").map(function(a) { return a.trim(); });
+    var planArea   = document.getElementById("planArea");
+    planArea.innerHTML = "";
+
+    for (var day = 1; day <= days; day++) {
+      var card = document.createElement("div");
+      card.className = "day-card";
+
+      var tag, items;
+
+      if (day === 1) {
+        tag   = "Arrival";
+        items = [
+          "Travel to " + placeName + " &amp; check-in",
+          "Freshen up &amp; evening local market stroll",
+          activities[0] || "Rest"
+        ];
+      } else if (day === days && days > 1) {
+        tag   = "Departure";
+        items = [
+          "Breakfast &amp; hotel check-out",
+          "Last-minute shopping / souvenirs",
+          "Travel back home"
+        ];
+      } else {
+        tag = "Sightseeing";
+        var i1 = ((day - 2) * 2 + 1) % activities.length;
+        var i2 = ((day - 2) * 2 + 2) % activities.length;
+        items  = [activities[i1], activities[i2]].filter(Boolean);
+        if (!items.length) items = ["Free day / leisure"];
+      }
+
+      card.innerHTML =
+        "<h3>Day " + day + " <span class='tag'>" + tag + "</span></h3>" +
+        "<ul>" + items.map(function(i) { return "<li>" + i + "</li>"; }).join("") + "</ul>";
+
+      planArea.appendChild(card);
+    }
+  }
+</script>
+</body>
+</html>

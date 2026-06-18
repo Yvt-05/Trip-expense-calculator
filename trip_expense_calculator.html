@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trip Expense Calculator</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0; padding: 20px;
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+      min-height: 100vh;
+      display: flex; align-items: flex-start; justify-content: center;
+    }
+    .card {
+      background: #fff; border-radius: 14px;
+      padding: 28px; width: 100%; max-width: 520px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4); margin: 10px auto;
+    }
+    h1 { text-align: center; color: #1a1a2e; font-size: 22px; margin-bottom: 4px; }
+    .badges {
+      display: flex; justify-content: center; gap: 8px;
+      margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .badges span {
+      background: #e8f4ff; color: #0f3460; font-size: 11px;
+      padding: 3px 10px; border-radius: 20px; font-weight: bold;
+    }
+    #statusBar {
+      border-radius: 8px; padding: 10px 14px;
+      margin-bottom: 16px; font-size: 13px;
+      background: #f0f4ff; color: #444; border-left: 4px solid #6a82fb;
+    }
+    #statusBar.error { border-left-color:#e74c3c; background:#fff0f0; color:#c0392b; }
+    #statusBar.ok    { display: none; }
+    #statusBar.loading { border-left-color:#6a82fb; background:#f0f4ff; color:#444; }
+
+    label { display:block; margin:10px 0 4px; font-weight:bold; color:#333; font-size:13px; }
+    select, input {
+      width:100%; padding:9px 10px; border:1px solid #ccc;
+      border-radius:6px; font-size:14px; background:#fff;
+    }
+    input[readonly] { background:#f0f4f8; color:#555; }
+    .two-col { display:flex; gap:12px; }
+    .two-col > div { flex:1; }
+    .hint { font-size:11px; color:#999; margin-top:2px; }
+    .check-row { display:flex; align-items:center; margin-top:12px; gap:8px; }
+    .check-row input { width:auto; }
+    .btn {
+      width:100%; margin-top:14px; padding:12px;
+      border:none; color:#fff; font-size:15px;
+      font-weight:bold; border-radius:8px; cursor:pointer;
+    }
+    .btn-calc { background: linear-gradient(135deg, #6a82fb, #fc5c7d); }
+    .btn-plan { background: linear-gradient(135deg, #11998e, #38ef7d); color:#1a1a2e; }
+    .btn:disabled { opacity:0.45; cursor:not-allowed; }
+    .btn:hover:not(:disabled) { opacity:0.88; }
+
+    #result { display:none; margin-top:22px; }
+    #result h3 { color:#0f3460; margin:0 0 12px; font-size:15px; text-align:center; }
+    .sec {
+      font-weight:bold; color:#0f3460; font-size:11px; text-transform:uppercase;
+      letter-spacing:.5px; border-bottom:1px solid #e0e0e0; padding-bottom:3px; margin:14px 0 6px;
+    }
+    .row { display:flex; justify-content:space-between; padding:4px 0; font-size:14px; color:#555; }
+    .row span:last-child { font-weight:600; color:#222; }
+    .total-row {
+      display:flex; justify-content:space-between; padding-top:10px; margin-top:10px;
+      border-top:2px solid #ccc; font-size:20px; font-weight:bold; color:#0f3460;
+    }
+    .per-row { display:flex; justify-content:space-between; padding-top:5px; font-size:13px; color:#6a82fb; font-weight:bold; }
+
+    details { margin-top:18px; }
+    summary { cursor:pointer; font-size:12px; color:#6a82fb; font-weight:bold; }
+    .tab-lbl { font-size:12px; font-weight:bold; color:#333; margin:12px 0 4px; }
+    .raw-table { width:100%; border-collapse:collapse; font-size:11px; margin-bottom:8px; }
+    .raw-table th { background:#0f3460; color:#fff; padding:5px 7px; text-align:left; }
+    .raw-table td { padding:4px 7px; border-bottom:1px solid #eee; color:#444; }
+    .raw-table tr:nth-child(even) td { background:#f7f9ff; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>🧳 Trip Expense Calculator</h1>
+  <div class="badges">
+    <span>📥 CSV Data</span><span>🗄️ SQLite (sql.js)</span><span>📊 Data-driven</span>
+  </div>
+
+  <div id="statusBar">⏳ Initialising…</div>
+
+  <label for="place">Trip Place</label>
+  <select id="place" disabled onchange="autoFill()">
+    <option>Loading…</option>
+  </select>
+
+  <div class="two-col">
+    <div>
+      <label for="vehicle">Vehicle</label>
+      <select id="vehicle" disabled onchange="onVehicleChange()">
+        <option>Loading…</option>
+      </select>
+    </div>
+    <div>
+      <label for="fuelType">Fuel Type</label>
+      <select id="fuelType" onchange="onFuelTypeChange()">
+        <option value="petrol">⛽ Petrol</option>
+        <option value="diesel">🛢️ Diesel</option>
+        <option value="cng">🟢 CNG</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <label for="fuelPrice">Fuel ₹/litre</label>
+      <input type="number" id="fuelPrice" readonly>
+      <div class="hint">Auto-set from fuel type CSV</div>
+    </div>
+    <div>
+      <label for="distance">Distance — Round Trip (km)</label>
+      <input type="number" id="distance" readonly>
+      <div class="hint">Auto-filled from CSV (one-way × 2)</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <label for="days">Days</label>
+      <input type="number" id="days" min="1" value="3">
+    </div>
+    <div>
+      <label for="nights">Nights</label>
+      <input type="number" id="nights" min="0" value="2">
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <label for="people">People</label>
+      <input type="number" id="people" min="1" value="2">
+    </div>
+    <div></div>
+  </div>
+
+  <div class="check-row"><input type="checkbox" id="guide"><label for="guide" style="margin:0">Include Guide</label></div>
+  <div class="check-row"><input type="checkbox" id="tolls" checked><label for="tolls" style="margin:0">Include Toll &amp; Parking</label></div>
+  <div class="check-row"><input type="checkbox" id="misc" checked><label for="misc" style="margin:0">Misc / Shopping Buffer (10%)</label></div>
+
+  <button id="calcBtn" class="btn btn-calc" onclick="calculate()" disabled>Calculate Expense</button>
+
+  <div id="result">
+    <h3 id="resTitle"></h3>
+    <div class="sec">Travel</div>
+    <div class="row"><span>Vehicle Rental</span><span id="rVehicle"></span></div>
+    <div class="row"><span>Fuel (<span id="rFuelLabel"></span>)</span><span id="rFuel"></span></div>
+    <div class="row"><span>Toll &amp; Parking</span><span id="rToll"></span></div>
+    <div class="sec">Stay &amp; Food</div>
+    <div class="row"><span>Accommodation</span><span id="rStay"></span></div>
+    <div class="row"><span>Food</span><span id="rFood"></span></div>
+    <div class="sec">Other</div>
+    <div class="row"><span>Guide</span><span id="rGuide"></span></div>
+    <div class="row"><span>Sightseeing / Entry Tickets</span><span id="rSight"></span></div>
+    <div class="row"><span>Misc Buffer (10%)</span><span id="rMisc"></span></div>
+    <div class="total-row"><span>Total</span><span id="rTotal"></span></div>
+    <div class="per-row"><span>Per Person</span><span id="rPer"></span></div>
+
+    <button class="btn btn-plan" onclick="goItinerary()">📅 View Day-wise Trip Plan</button>
+  </div>
+
+  <details>
+    <summary>🗄️ View raw CSV data loaded into SQL</summary>
+    <div class="tab-lbl">places</div><div id="placesTable"></div>
+    <div class="tab-lbl">fuel_prices</div><div id="fuelTable"></div>
+    <div class="tab-lbl">vehicles</div><div id="vehiclesTable"></div>
+  </details>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+<script src="trip_logic.js"></script>
+<script>
+  function goItinerary() {
+    var p = document.getElementById("place").value;
+    var d = document.getElementById("days").value;
+    window.location.href = "itinerary.html?place=" + p + "&days=" + d;
+  }
+
+  // When vehicle changes, auto-select its default fuel type then fill price
+  function onVehicleChange() {
+    if (!db) return;
+    var vehicleId = document.getElementById("vehicle").value;
+    var rows = sqlQuery("SELECT fuel_type FROM vehicles WHERE vehicle_id = " + vehicleId);
+    if (rows.length) {
+      document.getElementById("fuelType").value = rows[0].fuel_type;
+    }
+    autoFill();
+  }
+
+  // When fuel type changes manually, just update the price
+  function onFuelTypeChange() {
+    if (!db) return;
+    var fuelType = document.getElementById("fuelType").value;
+    var rows = sqlQuery("SELECT price_per_litre FROM fuel_prices WHERE fuel_type = '" + fuelType + "'");
+    if (rows.length) {
+      document.getElementById("fuelPrice").value = rows[0].price_per_litre;
+    }
+  }
+
+  boot(function() {
+    populateCalcDropdowns();
+    renderRawTables();
+  });
+</script>
+</body>
+</html>
